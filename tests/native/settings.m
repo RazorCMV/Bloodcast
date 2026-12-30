@@ -182,7 +182,9 @@ static void picker(NSString *code) {
     BloodcastPopup *b = (BloodcastPopup *)g_settings.controls[@"choose:language"];
     check([b.accessibilityChildren isEqual:@[b.cell]] && b.cell.accessibilityElement, @"the button itself can be read");
     NSInteger n = b.numberOfItems, now = b.indexOfSelectedItem;
-    check(n > 45 && b.frame.size.width <= kButtonWidest, [NSString stringWithFormat:@"%@: the button of %ld languages is %.0f wide", code, (long)n, b.frame.size.width]);
+    // Without the edge that macOS 15 leaves around a button, which no limit on its width counts.
+    CGFloat wide = [b alignmentRectForFrame:b.frame].size.width;
+    check(n > 45 && wide <= kButtonWidest, [NSString stringWithFormat:@"%@: the button of %ld languages is %.0f wide", code, (long)n, wide]);
     [b unfold];
     BloodcastMenu *m = g_menu;
     NSRect room = (b.window.screen ?: NSScreen.mainScreen).visibleFrame, at = [m.panel convertRectToScreen:m.to];
