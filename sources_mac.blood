@@ -27,8 +27,8 @@ priv fn drop_links(mut apps: Vec<AppEntry>) needs { std.sys.Fs } {
     apps.retain(|a| !drop.contains(a.path))
 }
 
-/// Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder
-/// deep (for example `Utilities`).
+/// Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending two folders
+/// deep there (for example `Autodesk/AutoCAD 2027`).
 /// Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 pub fn mac_folders(home: str) -> Vec<AppEntry> {
     let out: Vec<AppEntry> = [AppEntry { name: "Applications", path: "/Applications", words: "Apps Programs" }]
@@ -39,10 +39,10 @@ pub fn mac_folders(home: str) -> Vec<AppEntry> {
 pub fn mac_apps() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     let apps: Vec<AppEntry> = []
     let home = home_dir()
-    add_apps_from(mut apps, "/Applications", 1u64)
+    add_apps_from(mut apps, "/Applications", 2u64)
     add_apps_from(mut apps, "/System/Applications", 1u64)
     add_apps_from(mut apps, "/System/Library/CoreServices/Applications", 0u64)
-    if home.len() > 0u64 { add_apps_from(mut apps, std.path.join(home, "Applications"), 1u64) }
+    if home.len() > 0u64 { add_apps_from(mut apps, std.path.join(home, "Applications"), 2u64) }
     let finder = "/System/Library/CoreServices/Finder.app"
     if std.sys.Fs.exists(finder) ?? false { apps.push(AppEntry { name: "Finder", path: finder }) }
     drop_links(mut apps)
