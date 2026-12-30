@@ -189,7 +189,7 @@ pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
     if query.len() > MAX_ASKED { return none }
     let words = timer_words_in(query)
     let n = words.len()
-    if n == 0u64 { return none }
+    if n == 0u64 || repeats(words) { return none }
     let reminds = n > 2u64 && among(words[0], "remind") && among(words[1], "me")
     let lead: u64 = if reminds { 2u64 } else if n > 1u64 && among(words[0], "set|start|new|create|add") { 1u64 } else { 0u64 }
     if !reminds && lead + 1u64 < n && among(words[lead], "a|an|the|my") { lead += 1 }
@@ -230,6 +230,24 @@ pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
 
 priv const ALARM_WORDS: str = "alarm|timer|reminder|countdown"
 
+/// Whether it should ring again and again, as in `alarm 7:30 every day`. No alarm does, and one that rings once would be
+/// missed the second time.
+priv fn repeats(words: Vec<str>) -> bool {
+    let n = words.len()
+    for i in 0..n {
+        if among(words[i], "weekdays|everyday") { return true }
+        if among(words[i], "every|each") && i + 1u64 < n {
+            let next = read(words[i + 1u64])
+            if among(words[i + 1u64], "day|weekday|weekend|morning|afternoon|evening|night|hour|week|month|year|other") || next.one_of(WEEKDAYS) is .Some(_) { return true }
+        }
+        // The daily is a paper, and a daily standup a name.
+        if among(words[i], "daily|nightly|weekly|monthly|yearly") && i > 0u64 && !among(words[i - 1u64], "the|a|my") {
+            if i + 1u64 == n || among(words[i + 1u64], "at") || is_digit(words[i + 1u64].byte(0u64)) { return true }
+        }
+    }
+    false
+}
+
 /// Whether `word` is a part of a day that was not read, such as the Friday in `5pm on friday`.
 priv fn is_of_day(word: str) -> bool {
     let r = read(word)
@@ -256,7 +274,7 @@ priv const REMINDED: Vec<i64> = [10, 30, 60]
 priv fn open_reminder(query: str) -> Vec<Timer> {
     let words = timer_words_in(query)
     let n = words.len()
-    if n < 2u64 || query.len() > MAX_ASKED || !among(words[0], "remind") || !among(words[1], "me") { return [] }
+    if n < 2u64 || query.len() > MAX_ASKED || !among(words[0], "remind") || !among(words[1], "me") || repeats(words) { return [] }
     if n == 2u64 || (n == 3u64 && among(words[2], "to|about|that|in|at|on|of")) { return [Timer { secs: m * 60 } for m in REMINDED] }
     if n == 3u64 || !among(words[2], "to|about|that") { return [] }
     let to = n

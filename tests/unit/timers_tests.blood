@@ -93,6 +93,11 @@ test "an alarm rings at a time of the day" {
     assert asks_for("remind me in 5 min to call at 5pm", 300, "call at 5pm")
 }
 
+test "nothing that rings once is offered for an alarm that should ring again" {
+    for q in ["alarm 7:30 every day", "alarm 7:30 weekdays", "alarm every weekday 7:30", "alarm 7:30 everyday", "alarm daily at 7:30", "alarm 7:30 daily", "alarm 7am every monday", "remind me at 9 every morning to stretch", "remind me to stretch every day at 9am", "remind me to stretch every day"] { assert alarm_for(q) == "" && rows_at(q) == "" }
+    assert alarm_for("remind me at 5pm to check every door") == "5:00 PM check every door" && alarm_for("alarm 5pm daily standup") == "5:00 PM daily standup" && alarm_for("remind me at 5pm to read the daily") == "5:00 PM read the daily"
+}
+
 test "a reminder can be for any day of the year ahead" {
     for q in ["remind me at 5pm friday to call", "remind me to call on friday at 5pm", "remind me friday at 5p to call", "remind me on friday, 5pm to call", "remind me on january 1 at 5pm to call", "alarm friday 5pm call", "alarm 5pm on friday call", "remind me to call in 4 days at 5pm"] { assert alarm_for(q) == "Friday, January 1, 2027 5:00 PM call" }
     // The hour that people are awake at comes first.
